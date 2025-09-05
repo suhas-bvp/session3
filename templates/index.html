@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Paper Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-xl p-8 max-w-2xl w-full">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Gemini Question Paper Generator</h1>
+            <p class="mt-2 text-gray-600">Enter the details below to generate a new question paper.</p>
+        </div>
+
+        <form method="POST" action="/" class="space-y-6" id="qp-form">
+            <div>
+                <label for="topic" class="block text-sm font-medium text-gray-700">Topic</label>
+                <input type="text" id="topic" name="topic" required
+                       class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+            </div>
+
+            <div id="question-rows" class="space-y-4">
+                <!-- Initial row will be added by JavaScript -->
+            </div>
+
+            <div class="flex justify-between items-center mt-4">
+                <button type="button" id="add-row"
+                        class="px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500">
+                    Add Row
+                </button>
+                <span id="total-marks" class="text-lg font-bold text-gray-800">Total Marks: 0</span>
+            </div>
+
+            <div class="flex items-center justify-center mt-6">
+                <button type="submit"
+                        class="px-6 py-3 border border-transparent text-base font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 w-full">
+                    Generate Paper
+                </button>
+            </div>
+        </form>
+
+        {% if error_message %}
+            <div class="mt-8 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md relative" role="alert">
+                <p class="block sm:inline">{{ error_message }}</p>
+            </div>
+        {% endif %}
+
+        {% if question_paper %}
+            <div class="mt-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-semibold text-gray-800">Generated Question Paper</h2>
+                    <form action="/download" method="POST">
+                        <input type="hidden" name="question_paper" value="{{ question_paper }}">
+                        <button type="submit"
+                                class="px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                            Download as .txt
+                        </button>
+                    </form>
+                </div>
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <pre class="whitespace-pre-wrap font-sans text-gray-700">{{ question_paper | safe }}</pre>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        const questionRows = document.getElementById('question-rows');
+        const addRowButton = document.getElementById('add-row');
+        const totalMarksDisplay = document.getElementById('total-marks');
+
+        function createRow() {
+            const row = document.createElement('div');
+            row.className = "flex items-center space-x-4";
+            row.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 flex-grow">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">No. of Questions</label>
+                        <input type="number" name="num_questions[]" required min="1" value="1"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 question-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Marks</label>
+                        <input type="number" name="marks[]" required min="1" value="1"
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 question-input">
+                    </div>
+                </div>
+                <button type="button"
+                        class="remove-row px-3 py-1 text-sm font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500">
+                    Remove
+                </button>
+            `;
+            questionRows.appendChild(row);
+
+            row.querySelector('.remove-row').addEventListener('click', () => {
+                row.remove();
+                updateTotalMarks();
+            });
+
+            row.querySelectorAll('.question-input').forEach(input => {
+                input.addEventListener('input', updateTotalMarks);
+            });
+        }
+
+        function updateTotalMarks() {
+            let total = 0;
+            const numQuestionsInputs = document.querySelectorAll('input[name="num_questions[]"]');
+            const marksInputs = document.querySelectorAll('input[name="marks[]"]');
+            
+            numQuestionsInputs.forEach((numInput, index) => {
+                const marksInput = marksInputs[index];
+                const num = parseInt(numInput.value, 10) || 0;
+                const marks = parseInt(marksInput.value, 10) || 0;
+                total += num * marks;
+            });
+
+            totalMarksDisplay.textContent = `Total Marks: ${total}`;
+        }
+
+        // Add an initial row on page load
+        createRow();
+        updateTotalMarks();
+
+        addRowButton.addEventListener('click', createRow);
+    </script>
+</body>
+</html>
